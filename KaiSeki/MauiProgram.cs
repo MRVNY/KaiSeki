@@ -41,11 +41,7 @@ public static class MauiProgram
                         .OnActivated(app =>
                             {
                                 LogEvent(nameof(iOSLifecycle.OnActivated));
-                                //if page header is Analayzer
-                                if(AppShell.Instance != null && AppShell.Instance.CurrentPage == AnalyzerPage.Instance)
-                                {
-                                    AnalyzerPage.Instance.GetClipboard(null, null);
-                                }
+                                AnalyzerPage.GetClipboardIfVisible();
                             }));
 
                     static bool LogEvent(string eventName, string type = null)

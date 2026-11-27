@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Threading.Tasks;
+using CommunityToolkit.Maui.Alerts;
 using KaiSeki.XAML;
 // using MauiIcons.Core;
 using Microsoft.Maui.ApplicationModel.DataTransfer;
 using Microsoft.Maui.Controls;
+using Microsoft.Maui.Devices;
 using Newtonsoft.Json.Linq;
 
 namespace KaiSeki;
@@ -19,7 +21,9 @@ public partial class AnalyzerPage
     public AnalyzerPage()
     {
         InitializeComponent();
+        NavigationPage.SetHasNavigationBar(this, false);
         this.Loaded += MainPage_Loaded;
+        Appearing += AnalyzerPage_Appearing;
         
         // NavigationPage.SetHasNavigationBar(this, false);
 
@@ -33,17 +37,36 @@ public partial class AnalyzerPage
         Instance = this;
         // SentenceView.BuildSentence(_geminiManager.GetExample());
     }
+
+    private void AnalyzerPage_Appearing(object? sender, EventArgs e)
+    {
+        if (DeviceInfo.Platform == DevicePlatform.iOS)
+        {
+            GetClipboard(sender, e);
+        }
+    }
+
+    public static void GetClipboardIfVisible()
+    {
+        if (Instance != null && AppShell.Instance?.CurrentPage == Instance)
+        {
+            Instance.GetClipboard(null, EventArgs.Empty);
+        }
+    }
     
     public async void GetClipboard(object? sender, EventArgs e)
     {
-        // OnEntryCompleted(null, null);
-        // SentenceView.BuildSentence(_geminiManager.GetExample());
-        string? clipboardText = await Clipboard.GetTextAsync();
+        string? clipboardText = await Clipboard.Default.GetTextAsync();
         if (clipboardText != SentenceEntry.Text)
         {
             SentenceEntry.Text = clipboardText;
             //activate keyboard on entry
             SentenceEntry.Focus();
+            
+            if (!string.IsNullOrEmpty(clipboardText) && clipboardText[0] == '{')
+            {
+                OnEntryCompleted(null, null);
+            }
         }
     }
     
@@ -80,8 +103,9 @@ public partial class AnalyzerPage
         SentenceView.Clear();
 
         string result;
-        if(GeminiController.GetGeminiKey()=="") result = await GeminiController.PrivateAPI(SentenceEntry.Text);
-        else result = await GeminiController.PublicAPI(SentenceEntry.Text);
+        if (SentenceEntry.Text[0] == '{') result = SentenceEntry.Text;
+        else if(GeminiController.UseGeminiAPI==false) result = await GeminiController.AskApple(SentenceEntry.Text);
+        else result = await GeminiController.AskGemini(SentenceEntry.Text);
         
         Indicator.IsVisible = false;
         jObject = null;
@@ -93,12 +117,14 @@ public partial class AnalyzerPage
         }
         catch (Exception ex)
         {
-            SmallLabel.Text = "Failed, trying one more time \n" + ex.Message + "\n" + result;
+            SmallLabel.Text = "Fixing...\n" + ex.Message + "\n" + result;
             LabelScroll.IsVisible = true;
             Indicator.IsVisible = true;
 
-            if(GeminiController.GetGeminiKey()=="") result = await GeminiController.PrivateAPI(SentenceEntry.Text);
-            else result = await GeminiController.PublicAPI(SentenceEntry.Text);
+            result = await GeminiController.FixJson(result);
+            result = result.Replace("```json", "").Replace("```", "").Replace("\n","");
+
+            // else result = await GeminiController.AskGemini(SentenceEntry.Text);
             
             Indicator.IsVisible = false;
             LabelScroll.IsVisible = false;
@@ -158,4 +184,3 @@ public partial class AnalyzerPage
         SentenceEntry.Unfocus();
     }
 }
-

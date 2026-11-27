@@ -34,8 +34,10 @@ public partial class FixJsonPage : ContentPage
         try
         {
             JObject jObject = JObject.Parse(jsonString);
-            Navigation.PopAsync();
             AnalyzerPage.Instance.BuildSentence(jObject);
+            
+            //close pushasync
+            // Navigation.PopAsync();
         }
         catch (Exception exception)
         {

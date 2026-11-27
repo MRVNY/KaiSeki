@@ -411,5 +411,10 @@ edge_functions/
 supabase/
 Trash/
 ipa_hosting/
+*.keystore
+*.jks
+*.csproj
 
 *.mobileprovision
+kaisekivue/dist/
+*/GeminiLog.json
